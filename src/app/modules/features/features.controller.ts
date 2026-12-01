@@ -38,8 +38,34 @@ const getDetailsFeatures = catchAsync(async (req, res) => {
   });
 });
 
+const updateFeatures = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  const result = await FeatureService.updateFeatures(id, req.body);
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'Feature updated successfully',
+    data: result,
+  });
+});
+
+const deleteFeatures = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  const result = await FeatureService.deleteFeatures(id);
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'Feature deleted successfully',
+    data: result,
+  });
+});
+
 export const FeatureController = {
   createFeatures,
   getAllFeatures,
   getDetailsFeatures,
+  updateFeatures,
+  deleteFeatures,
 };

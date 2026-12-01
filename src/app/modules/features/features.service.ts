@@ -75,8 +75,44 @@ const getDetailsFeatures = async (id: string) => {
   return result;
 };
 
+const updateFeatures = async (id: string, payload: Partial<IFeatures>) => {
+  const feature = await Feature.findById(id);
+  if (!feature) {
+    throw new ApiError(StatusCodes.NOT_FOUND, 'Features not found');
+  }
+
+  // Title change hole onno feature er sathe same title thakte parbe na
+  if (payload.title && payload.title !== feature.title) {
+    const isExist = await Feature.findOne({
+      title: payload.title,
+      _id: { $ne: id },
+    });
+    if (isExist) {
+      throw new ApiError(StatusCodes.CONFLICT, 'Features is already exist');
+    }
+  }
+
+  const result = await Feature.findByIdAndUpdate(id, payload, {
+    new: true,
+    runValidators: true,
+  });
+
+  return result;
+};
+
+const deleteFeatures = async (id: string) => {
+  const result = await Feature.findByIdAndDelete(id);
+  if (!result) {
+    throw new ApiError(StatusCodes.NOT_FOUND, 'Features not found');
+  }
+
+  return result;
+};
+
 export const FeatureService = {
   createFeatures,
   getAllFeatures,
   getDetailsFeatures,
+  updateFeatures,
+  deleteFeatures,
 };
