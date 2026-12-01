@@ -2,12 +2,23 @@ import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../../errors/ApiError';
 import { IInquiry, InquiryStatus } from './contactus.interface';
 import { Inquiry } from './contactus.model';
+import { NotificationService } from '../notification/notification.service';
 
 const createInquiry = async (
   payload: Pick<IInquiry, 'name' | 'phone' | 'email' | 'message'>,
 ) => {
   // status client theke set kora jabe na, shob shomoy 'New'
-  return Inquiry.create({ ...payload, status: 'New' });
+  const inquiry = await Inquiry.create({ ...payload, status: 'New' });
+
+  // Admin er jonno notification
+  await NotificationService.createNotification({
+    type: 'CONTACT_US',
+    title: 'New contact message',
+    message: `${inquiry.name} (${inquiry.phone}) sent a message`,
+    referenceId: inquiry._id,
+  });
+
+  return inquiry;
 };
 
 const getAllInquiries = async (query: Record<string, unknown>) => {

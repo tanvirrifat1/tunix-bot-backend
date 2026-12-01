@@ -12,6 +12,7 @@ import {
   PaymentStatus,
 } from './order.interface';
 import { Order } from './order.model';
+import { NotificationService } from '../notification/notification.service';
 
 type ICreateOrderPayload = {
   customer: ICustomer;
@@ -108,8 +109,9 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
   // client dile seta, na dile .env er SHIPPING_FEE (default 0)
   const shippingFee = payload.shippingFee ?? SHIPPING_FEE;
 
+  let order;
   try {
-    return await Order.create({
+    order = await Order.create({
       orderNumber: generateOrderNumber(),
       customer: payload.customer,
       items,
@@ -124,6 +126,16 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
     await restoreStock(reserved);
     throw error;
   }
+
+  // Admin er jonno notification
+  await NotificationService.createNotification({
+    type: 'ORDER',
+    title: 'New order received',
+    message: `${order.customer.fullName} placed order ${order.orderNumber} (৳${order.totalAmount})`,
+    referenceId: order._id,
+  });
+
+  return order;
 };
 
 const getAllOrders = async (query: Record<string, unknown>) => {
