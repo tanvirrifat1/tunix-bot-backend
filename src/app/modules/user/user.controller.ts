@@ -5,40 +5,6 @@ import sendResponse from '../../../shared/sendResponse';
 import { UserService } from './user.service';
 import { getFilePathMultiple } from '../../../shared/getFilePath';
 
-const createPlayerFromDb = catchAsync(
-  async (req: Request, res: Response, next: NextFunction) => {
-    const value = {
-      ...req.body,
-    };
-
-    await UserService.createPlayerFromDb(value);
-
-    sendResponse(res, {
-      success: true,
-      statusCode: StatusCodes.OK,
-      message:
-        'Please check your email to verify your account. We have sent you an OTP to complete the registration process.',
-    });
-  },
-);
-
-const createFiledOwnerFromDb = catchAsync(
-  async (req: Request, res: Response, next: NextFunction) => {
-    const value = {
-      ...req.body,
-    };
-
-    await UserService.createFiledOwnerFromDb(value);
-
-    sendResponse(res, {
-      success: true,
-      statusCode: StatusCodes.OK,
-      message:
-        'Please check your email to verify your account. We have sent you an OTP to complete the registration process.',
-    });
-  },
-);
-
 const getUserProfile = catchAsync(async (req: Request, res: Response) => {
   const user = req.user;
   const result = await UserService.getUserProfileFromDB(user);
@@ -76,16 +42,6 @@ const updateProfile = catchAsync(
   },
 );
 
-const getAllUser = catchAsync(async (req: Request, res: Response) => {
-  const result = await UserService.getAllUsers(req.query);
-  sendResponse(res, {
-    success: true,
-    statusCode: StatusCodes.OK,
-    message: 'User retrived successfully',
-    data: result,
-  });
-});
-
 const getSingleUser = catchAsync(async (req: Request, res: Response) => {
   const result = await UserService.getSingleUser(req.params.id);
   sendResponse(res, {
@@ -96,38 +52,8 @@ const getSingleUser = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const updateUserDataFormAdmin = catchAsync(
-  async (req: Request, res: Response, next: NextFunction) => {
-    const value = {
-      ...req.body,
-    };
-
-    let image = getFilePathMultiple(req.files, 'image', 'image');
-
-    if (image && image.length > 0) {
-      value.image = image[0];
-    }
-
-    const result = await UserService.updateUserDataFormAdmin(
-      req.params.id,
-      value,
-    );
-
-    sendResponse(res, {
-      success: true,
-      statusCode: StatusCodes.OK,
-      message: 'Profile updated successfully',
-      data: result,
-    });
-  },
-);
-
 export const UserController = {
-  createPlayerFromDb,
-  createFiledOwnerFromDb,
   getUserProfile,
   updateProfile,
-  getAllUser,
   getSingleUser,
-  updateUserDataFormAdmin,
 };

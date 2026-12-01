@@ -18,14 +18,13 @@ export type OrderStatus =
   | 'Processing'
   | 'Shipped'
   | 'Delivered'
-  | 'Cancelled';
+  | 'Cancelled'
+  | 'Confirmed';
 export type PaymentMethod = 'Cash on Delivery';
-//   | 'Mobile Banking (bKash/Nagad/Rocket)'
-//   | 'Bank Transfer';
 
 export type PaymentStatus = 'Unpaid' | 'Paid' | 'Refunded';
 export interface IOrder {
-  orderNumber: string; // e.g. RBT-2026-X8P9412
+  orderNumber: string;
   customer: ICustomer;
   items: IOrderItem[];
   subtotal: number;

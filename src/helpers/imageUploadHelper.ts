@@ -49,3 +49,18 @@ export const deleteFromCloudinary = async (publicId: string) => {
     // eita throw na kore just log korlei valo, update flow block hobe na
   }
 };
+
+// Cloudinary secure_url theke public_id ber kore (e.g. ".../upload/v123/products/abc.png" -> "products/abc")
+export const getPublicIdFromUrl = (url: string): string | null => {
+  const match = url.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
+  return match ? match[1] : null;
+};
+
+export const deleteManyFromCloudinary = async (urls: string[] = []) => {
+  await Promise.all(
+    urls.map(url => {
+      const publicId = getPublicIdFromUrl(url);
+      return publicId ? deleteFromCloudinary(publicId) : Promise.resolve();
+    }),
+  );
+};

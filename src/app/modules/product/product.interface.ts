@@ -1,6 +1,5 @@
-import { Types } from 'mongoose';
 
-type ITechnicalSpecs = {
+export type ITechnicalSpecs = {
   display: string;
   battery: string;
   sensors: string[];
@@ -10,19 +9,15 @@ type ITechnicalSpecs = {
   materials: string;
 };
 
-type IProduct = {
+export type IProduct = {
   name: string;
   slug: string;
   tagline: string;
   description: string;
   price: number;
-  originalPrice?: number | null;
-  category: Types.ObjectId;
   inStock: boolean;
   stockCount: number;
   badge?: string; // e.g. 'Bestseller', 'Customer Favorite'
-  rating?: number;
-  reviewCount?: number;
   image: string[];
   features: string[];
   technicalSpecs: ITechnicalSpecs;
