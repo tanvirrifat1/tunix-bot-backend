@@ -10,6 +10,8 @@ import { errorLogger } from './shared/logger';
 // Warm instance e DB connection reuse hoy, tai promise cache kore rakhi.
 let connection: Promise<void> | null = null;
 
+const REQUIRED_ENV = ['DATABASE_URL', 'JWT_SECRET'];
+
 const connectDB = () => {
   if (!connection) {
     connection = mongoose
@@ -17,7 +19,6 @@ const connectDB = () => {
       .then(() => seedAdmin())
       .catch(error => {
         connection = null; // porer request e abar try korbe
-        errorLogger.error('Failed to connect Database', error);
         throw error;
       });
   }
@@ -25,6 +26,24 @@ const connectDB = () => {
 };
 
 export default async function handler(req: Request, res: Response) {
-  await connectDB();
+  const missing = REQUIRED_ENV.filter(k => !process.env[k]);
+  if (missing.length) {
+    errorLogger.error(`Missing env: ${missing.join(', ')}`);
+    return res.status(503).json({
+      success: false,
+      message: `Server is not configured. Missing environment variables: ${missing.join(', ')}`,
+    });
+  }
+
+  try {
+    await connectDB();
+  } catch (error) {
+    errorLogger.error('Failed to connect Database', error);
+    return res.status(503).json({
+      success: false,
+      message: 'Database connection failed',
+    });
+  }
+
   return app(req, res);
 }
