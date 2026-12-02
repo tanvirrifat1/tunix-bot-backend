@@ -132,10 +132,11 @@ const buildRange = (period: SalesPeriod) => {
 
 type ChartRow = {
   _id: string;
-  revenue: number;
-  paidOrders: number;
+  orders: number; // ei bucket e koto order asche (shob status)
+  amount: number; // ei bucket e koto takar order asche
+  deliveredRevenue: number;
   deliveredOrders: number;
-  units: number;
+  pendingOrders: number;
 };
 
 const getSalesProgress = async (period: SalesPeriod = 'weekly') => {
@@ -148,17 +149,15 @@ const getSalesProgress = async (period: SalesPeriod = 'weekly') => {
 
   const { from, to, dateFormat, buckets } = buildRange(period);
 
-  const isPaid = { $eq: ['$paymentStatus', PAID_STATUS] };
   const isDelivered = { $eq: ['$status', DELIVERED_STATUS] };
+  const isPending = { $eq: ['$status', PENDING_STATUS] };
 
-  // Ek query te: Paid -> revenue, Delivered -> orders + units
+  // Ek query te:
+  //  - Graph: period e jto order asche (count + taka)
+  //  - Total Revenue: Delivered order er taka
+  //  - Orders Count: Pending order
   const rows: ChartRow[] = await Order.aggregate([
-    {
-      $match: {
-        createdAt: { $gte: from, $lt: to },
-        $or: [{ paymentStatus: PAID_STATUS }, { status: DELIVERED_STATUS }],
-      },
-    },
+    { $match: { createdAt: { $gte: from, $lt: to } } },
     {
       $group: {
         _id: {
@@ -168,12 +167,13 @@ const getSalesProgress = async (period: SalesPeriod = 'weekly') => {
             timezone: DASHBOARD_TIMEZONE,
           },
         },
-        revenue: { $sum: { $cond: [isPaid, '$totalAmount', 0] } },
-        paidOrders: { $sum: { $cond: [isPaid, 1, 0] } },
-        deliveredOrders: { $sum: { $cond: [isDelivered, 1, 0] } },
-        units: {
-          $sum: { $cond: [isDelivered, { $sum: '$items.quantity' }, 0] },
+        orders: { $sum: 1 },
+        amount: { $sum: '$totalAmount' },
+        deliveredRevenue: {
+          $sum: { $cond: [isDelivered, '$totalAmount', 0] },
         },
+        deliveredOrders: { $sum: { $cond: [isDelivered, 1, 0] } },
+        pendingOrders: { $sum: { $cond: [isPending, 1, 0] } },
       },
     },
   ]);
@@ -185,23 +185,29 @@ const getSalesProgress = async (period: SalesPeriod = 'weekly') => {
     return {
       key: b.key,
       label: b.label,
-      revenue: r?.revenue ?? 0,
-      orders: r?.deliveredOrders ?? 0,
-      units: r?.units ?? 0,
+      orders: r?.orders ?? 0,
+      amount: r?.amount ?? 0,
     };
   });
 
-  const totalRevenue = rows.reduce((s, r) => s + r.revenue, 0);
-  const paidOrders = rows.reduce((s, r) => s + r.paidOrders, 0);
+  const sum = (field: keyof Omit<ChartRow, '_id'>) =>
+    rows.reduce((s, r) => s + r[field], 0);
+
+  const totalRevenue = sum('deliveredRevenue');
+  const deliveredOrders = sum('deliveredOrders');
 
   return {
     period,
     range: { from, to },
     summary: {
-      totalRevenue,
-      ordersCount: rows.reduce((s, r) => s + r.deliveredOrders, 0),
-      unitsDispatched: rows.reduce((s, r) => s + r.units, 0),
-      avgOrderValue: paidOrders ? Math.round(totalRevenue / paidOrders) : 0,
+      totalRevenue, // Delivered order er mot taka
+      ordersCount: sum('pendingOrders'), // Pending order
+      deliveredOrders,
+      totalOrders: sum('orders'), // period e mot koto order asche
+      totalOrderAmount: sum('amount'), // period e mot koto takar order asche
+      avgOrderValue: deliveredOrders
+        ? Math.round(totalRevenue / deliveredOrders)
+        : 0,
     },
     chart,
   };
