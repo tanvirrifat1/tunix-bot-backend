@@ -2,8 +2,6 @@ import { PolicyType } from './policy.constant';
 
 export type IPolicy = {
   type: PolicyType;
-  title: string;
-  summary?: string;
+  title?: string;
   content: string;
-  isPublished: boolean;
 };

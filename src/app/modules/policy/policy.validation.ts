@@ -9,28 +9,22 @@ const typeParams = z.object({
   }),
 });
 
-const getPolicyZodSchema = z.object({
+const typeParamZodSchema = z.object({
   params: typeParams,
 });
 
-const updatePolicyZodSchema = z.object({
+const upsertPolicyZodSchema = z.object({
   params: typeParams,
   body: z.object({
-    title: z.string().trim().min(1, 'Page title is required').optional(),
-    summary: z.string().trim().max(300).optional(),
-    content: z.string().trim().min(1, 'Policy content is required').optional(),
-  }),
-});
-
-const updateVisibilityZodSchema = z.object({
-  params: typeParams,
-  body: z.object({
-    isPublished: z.boolean({ required_error: 'isPublished is required' }),
+    title: z.string().trim().optional(),
+    content: z
+      .string({ required_error: 'Content is required' })
+      .trim()
+      .min(1, 'Content is required'),
   }),
 });
 
 export const PolicyValidation = {
-  getPolicyZodSchema,
-  updatePolicyZodSchema,
-  updateVisibilityZodSchema,
+  typeParamZodSchema,
+  upsertPolicyZodSchema,
 };

@@ -7,42 +7,27 @@ import { PolicyValidation } from './policy.validation';
 
 const router = express.Router();
 
-// ---------- Admin ----------
-router.get('/get-all', auth(USER_ROLES.ADMIN), PolicyController.getAllPolicies);
-
-router.get(
-  '/admin/:type',
-  auth(USER_ROLES.ADMIN),
-  validateRequest(PolicyValidation.getPolicyZodSchema),
-  PolicyController.getPolicyForAdmin,
-);
-
-router.patch(
+// Add / Update (admin) — type na thakle create, thakle update
+router.put(
   '/update/:type',
   auth(USER_ROLES.ADMIN),
-  validateRequest(PolicyValidation.updatePolicyZodSchema),
-  PolicyController.updatePolicy,
+  validateRequest(PolicyValidation.upsertPolicyZodSchema),
+  PolicyController.upsertPolicy,
 );
 
-router.patch(
-  '/visibility/:type',
-  auth(USER_ROLES.ADMIN),
-  validateRequest(PolicyValidation.updateVisibilityZodSchema),
-  PolicyController.updateVisibility,
-);
-
-router.patch(
-  '/reset/:type',
-  auth(USER_ROLES.ADMIN),
-  validateRequest(PolicyValidation.getPolicyZodSchema),
-  PolicyController.resetPolicy,
-);
-
-// ---------- Public (website) — login lagbe na ----------
+// Get (public) — login lagbe na
 router.get(
+  '/get/:type',
+  validateRequest(PolicyValidation.typeParamZodSchema),
+  PolicyController.getPolicy,
+);
+
+// Delete (admin)
+router.delete(
   '/:type',
-  validateRequest(PolicyValidation.getPolicyZodSchema),
-  PolicyController.getPublicPolicy,
+  auth(USER_ROLES.ADMIN),
+  validateRequest(PolicyValidation.typeParamZodSchema),
+  PolicyController.deletePolicy,
 );
 
 export const PolicyRoutes = router;
