@@ -8,6 +8,7 @@ const orderItemSchema = new Schema<IOrderItem>(
     unitPrice: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     subtotal: { type: Number, required: true, min: 0 },
+    isPreOrder: { type: Boolean, default: false },
   },
   { _id: false },
 );
@@ -34,6 +35,7 @@ const orderSchema = new Schema<IOrder>(
     subtotal: { type: Number, required: true, min: 0 },
     shippingFee: { type: Number, required: true, min: 0, default: 0 },
     totalAmount: { type: Number, required: true, min: 0 },
+    isPreOrder: { type: Boolean, default: false },
     paymentMethod: {
       type: String,
       enum: PAYMENT_METHOD,

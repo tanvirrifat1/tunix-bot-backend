@@ -30,10 +30,13 @@ const generateOrderNumber = () => {
   return `ZUMI-${date}-${rand}`;
 };
 
+// Pre-order item er stock kata hoy nai, tai stock hishab e shudhu regular item
+const stockItems = (items: IOrderItem[]) => items.filter(i => !i.isPreOrder);
+
 // Stock ferot dei (cancel / delete hole)
 const restoreStock = async (items: IOrderItem[]) => {
   await Promise.all(
-    items.map(item =>
+    stockItems(items).map(item =>
       Product.updateOne(
         { _id: item.product },
         { $inc: { stockCount: item.quantity }, $set: { inStock: true } },
@@ -67,37 +70,47 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
     throw new ApiError(StatusCodes.NOT_FOUND, 'One or more products not found');
   }
 
+  const productMap = new Map(products.map(p => [String(p._id), p]));
+  const outOfStockError = (name: string, available: number) =>
+    new ApiError(
+      StatusCodes.BAD_REQUEST,
+      `${name} is out of stock (available: ${available}) and pre-order is not available`,
+    );
+
   // Price DB theke — client er price trust kori na
+  // Stock e puro quantity na thakle item ta pre-order hoye jay (stock kata hoy na)
   const items: IOrderItem[] = products.map(p => {
     const quantity = quantityMap.get(String(p._id)) as number;
-    if (!p.inStock || p.stockCount < quantity) {
-      throw new ApiError(
-        StatusCodes.BAD_REQUEST,
-        `${p.name} is out of stock (available: ${p.stockCount})`,
-      );
+    const isPreOrder = !p.inStock || p.stockCount < quantity;
+    if (isPreOrder && p.allowPreOrder === false) {
+      throw outOfStockError(p.name, p.stockCount);
     }
     return {
       product: p._id as Types.ObjectId,
       unitPrice: p.price,
       quantity,
       subtotal: p.price * quantity,
+      isPreOrder,
     };
   });
 
   // Atomic stock komano — ek shathe duijon order korleo stock minus e jabe na
   const reserved: IOrderItem[] = [];
-  for (const item of items) {
+  for (const item of stockItems(items)) {
     const updated = await Product.findOneAndUpdate(
       { _id: item.product, stockCount: { $gte: item.quantity } },
       { $inc: { stockCount: -item.quantity } },
       { new: true },
     );
     if (!updated) {
-      await restoreStock(reserved);
-      throw new ApiError(
-        StatusCodes.BAD_REQUEST,
-        'Some products just went out of stock, please try again',
-      );
+      // Ei moddhe stock shesh — pre-order allowed hole pre-order kore dei
+      const p = productMap.get(String(item.product))!;
+      if (p.allowPreOrder === false) {
+        await restoreStock(reserved);
+        throw outOfStockError(p.name, 0);
+      }
+      item.isPreOrder = true;
+      continue;
     }
     if (updated.stockCount === 0) {
       await Product.updateOne({ _id: updated._id }, { inStock: false });
@@ -106,6 +119,7 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
   }
 
   const subtotal = items.reduce((sum, i) => sum + i.subtotal, 0);
+  const isPreOrder = items.some(i => i.isPreOrder);
   // client dile seta, na dile .env er SHIPPING_FEE (default 0)
   const shippingFee = payload.shippingFee ?? SHIPPING_FEE;
 
@@ -118,6 +132,7 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
       subtotal,
       shippingFee,
       totalAmount: subtotal, // shippingFee total e add hoy na
+      isPreOrder,
       paymentMethod: payload.paymentMethod || 'Cash on Delivery',
       whatsappQueryUrl: payload.whatsappQueryUrl,
       clientIp,
@@ -130,8 +145,8 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
   // Admin er jonno notification
   await NotificationService.createNotification({
     type: 'ORDER',
-    title: 'New order received',
-    message: `${order.customer.fullName} placed order ${order.orderNumber} (৳${order.totalAmount})`,
+    title: isPreOrder ? 'New pre-order received' : 'New order received',
+    message: `${order.customer.fullName} placed ${isPreOrder ? 'pre-order' : 'order'} ${order.orderNumber} (৳${order.totalAmount})`,
     referenceId: order._id,
   });
 
@@ -139,7 +154,7 @@ const createOrder = async (payload: ICreateOrderPayload, clientIp?: string) => {
 };
 
 const getAllOrders = async (query: Record<string, unknown>) => {
-  const { page, limit, searchTerm, status, paymentStatus } = query;
+  const { page, limit, searchTerm, status, paymentStatus, isPreOrder } = query;
 
   const andConditions: Record<string, unknown>[] = [];
 
@@ -153,6 +168,14 @@ const getAllOrders = async (query: Record<string, unknown>) => {
   }
   if (status) andConditions.push({ status });
   if (paymentStatus) andConditions.push({ paymentStatus });
+  // ?isPreOrder=true -> shudhu pre-order, false -> shudhu regular
+  if (isPreOrder === 'true' || isPreOrder === 'false') {
+    andConditions.push(
+      isPreOrder === 'true'
+        ? { isPreOrder: true }
+        : { isPreOrder: { $ne: true } }, // purono order e field nai
+    );
+  }
 
   const whereConditions =
     andConditions.length > 0 ? { $and: andConditions } : {};
@@ -200,7 +223,7 @@ const updateOrderStatus = async (
     } else if (order.status === 'Cancelled') {
       // Cancelled theke abar active -> stock kete nei, 0 er niche jabe na
       await Promise.all(
-        order.items.map(item =>
+        stockItems(order.items).map(item =>
           Product.updateOne({ _id: item.product }, [
             {
               $set: {

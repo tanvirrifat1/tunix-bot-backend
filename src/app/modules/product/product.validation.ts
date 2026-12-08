@@ -18,6 +18,7 @@ const createProductZodSchema = z.object({
   price: z.number({ required_error: 'Price is required' }).min(0),
   inStock: z.boolean().optional(),
   stockCount: z.number().int().min(0).optional(),
+  allowPreOrder: z.boolean().optional(),
   badge: z.string().optional(),
   features: z.array(z.string()).optional(),
   technicalSpecs: technicalSpecsSchema.optional(),

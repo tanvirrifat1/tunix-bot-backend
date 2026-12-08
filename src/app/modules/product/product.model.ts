@@ -23,6 +23,8 @@ const productSchema = new Schema<IProduct>(
     price: { type: Number, required: true, min: 0 },
     inStock: { type: Boolean, default: true },
     stockCount: { type: Number, default: 0, min: 0 },
+    // Stock na thakleo customer pre-order korte parbe kina
+    allowPreOrder: { type: Boolean, default: true },
     badge: { type: String },
     image: { type: [String], default: [] },
     features: { type: [String], default: [] },

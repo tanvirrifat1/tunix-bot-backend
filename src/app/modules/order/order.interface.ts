@@ -5,6 +5,7 @@ export type IOrderItem = {
   unitPrice: number;
   quantity: number;
   subtotal: number;
+  isPreOrder: boolean; // true hole ei item er stock kata hoy nai
 };
 export type ICustomer = {
   fullName: string;
@@ -30,6 +31,7 @@ export interface IOrder {
   subtotal: number;
   shippingFee: number;
   totalAmount: number;
+  isPreOrder: boolean; // kono ekta item pre-order hole true
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   status: OrderStatus;

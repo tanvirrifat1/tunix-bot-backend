@@ -24,29 +24,22 @@ const myFormat = printf(
   },
 );
 
-// Vercel e disk read-only, tai sekhane shudhu console e log
-const fileTransport = (make: () => DailyRotateFile) =>
-  process.env.VERCEL ? [] : [make()];
-
 const logger = createLogger({
   level: 'info',
   format: combine(label({ label: 'ZUMI' }), timestamp(), myFormat),
   transports: [
     new transports.Console(),
-    ...fileTransport(
-      () =>
-        new DailyRotateFile({
-          filename: path.join(
-            process.cwd(),
-            'winston',
-            'success',
-            '%DATE%-success.log',
-          ),
-          datePattern: 'DD-MM-YYYY-HH',
-          maxSize: '20m',
-          maxFiles: '1d',
-        }),
-    ),
+    new DailyRotateFile({
+      filename: path.join(
+        process.cwd(),
+        'winston',
+        'success',
+        '%DATE%-success.log',
+      ),
+      datePattern: 'DD-MM-YYYY-HH',
+      maxSize: '20m',
+      maxFiles: '1d',
+    }),
   ],
 });
 
@@ -55,20 +48,17 @@ const errorLogger = createLogger({
   format: combine(label({ label: 'ZUMI' }), timestamp(), myFormat),
   transports: [
     new transports.Console(),
-    ...fileTransport(
-      () =>
-        new DailyRotateFile({
-          filename: path.join(
-            process.cwd(),
-            'winston',
-            'error',
-            '%DATE%-error.log',
-          ),
-          datePattern: 'DD-MM-YYYY-HH',
-          maxSize: '20m',
-          maxFiles: '1d',
-        }),
-    ),
+    new DailyRotateFile({
+      filename: path.join(
+        process.cwd(),
+        'winston',
+        'error',
+        '%DATE%-error.log',
+      ),
+      datePattern: 'DD-MM-YYYY-HH',
+      maxSize: '20m',
+      maxFiles: '1d',
+    }),
   ],
 });
 

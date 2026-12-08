@@ -17,6 +17,7 @@ export type IProduct = {
   price: number;
   inStock: boolean;
   stockCount: number;
+  allowPreOrder: boolean; // stock na thakle pre-order on/off
   badge?: string; // e.g. 'Bestseller', 'Customer Favorite'
   image: string[];
   features: string[];
